@@ -12,7 +12,7 @@ class TwilioVoice:
         return bool(self.sid and self.token and self.from_number)
     def place_call(self,to_number,message):
         if not self.configured(): raise RuntimeError("Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER first.")
-        if not str(to_number).startswith("+"): raise ValueError("Destination must use E.164 format, e.g. +27123456789.")
+        if not re.fullmatch(r"\\+[1-9]\\d{7,14}",str(to_number)): raise ValueError("Destination must use E.164 format, e.g. +27123456789.")
         if not message.strip(): raise ValueError("Call message cannot be empty.")
         twiml="<Response><Say>"+self._xml(message)+"</Say></Response>"
         url=f"https://api.twilio.com/2010-04-01/Accounts/{self.sid}/Calls.json"
