@@ -97,7 +97,6 @@ class LuqenCore:
             return {"id":cur.lastrowid,"score":score}
     def plan_project(self,project_id,objective,provider=None):
         """Ask the CEO model to create a bounded, validated delegation plan."""
-        import re
         from .providers import OllamaProvider
         provider=provider or OllamaProvider()
         with self.db.connect() as c:
@@ -105,11 +104,11 @@ class LuqenCore:
         if not project: raise KeyError(f"Project {project_id} not found")
         roster="\\n".join(f"{a.key}: {a.mission}" for a in AGENTS)
         raw=provider.generate(
-            f"Objective: {objective}\\nCreate 2-8 independent actionable tasks. Return ONLY JSON array with objects title,description,assigned_agent,priority. Use only these agent keys:\\n{roster}",
+            f"Objective: {objective}\\nCreate 2-8 independent actionable tasks. Return ONLY a JSON array with objects title,description,assigned_agent,priority. Use only these agent keys:\\n{roster}",
             system="You are LUQÉN CEO. Plan work only. Do not authorize spending, publishing, outreach, account access or external actions. Do not invent evidence.")
         cleaned=raw.strip()
         if cleaned.startswith("```"):
-            cleaned=re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$","",cleaned,flags=re.I)
+            cleaned=cleaned.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         plan=json.loads(cleaned)
         if not isinstance(plan,list) or not 2<=len(plan)<=8: raise ValueError("Planner must return a JSON array of 2-8 tasks.")
         created=[]
