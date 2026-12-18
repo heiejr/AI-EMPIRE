@@ -33,6 +33,11 @@ def create_task(body:TaskIn):
 def complete_task(task_id:int,result:str=""):
     try: core.finish_task(task_id,result); return {"ok":True}
     except KeyError as e: raise HTTPException(404,str(e))
+@app.post("/tasks/{task_id}/retry")
+def retry_task(task_id:int):
+    try: return core.retry_task(task_id)
+    except KeyError as e: raise HTTPException(404,str(e))
+    except ValueError as e: raise HTTPException(409,str(e))
 @app.post("/tasks/{task_id}/run")
 def run_task(task_id:int):
     try: return core.run_task(task_id)
