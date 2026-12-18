@@ -49,7 +49,7 @@ The approval queue records owner decisions; it does not itself perform external 
 - CRM contact records and content draft storage. These are internal records only; no outreach or publishing is performed.
 - Revenue model portfolio and launch-readiness checklist.
 - Free public research adapters for Hacker News and arXiv. Online calls require internet.
-- Optional local voice helpers; install with `pip install -e ".[voice]"` and configure microphone/audio dependencies.
+- Optional offline voice: pyttsx3 text-to-speech and Vosk speech recognition. Install with `pip install -e ".[voice]"`, download a Vosk model, and set `LUQEN_VOSK_MODEL` in `.env`.
 
 ## Launch modes
 - `start.bat`: starts the local API and opens the interactive 3D headquarters at http://127.0.0.1:8765/hq.
@@ -58,4 +58,4 @@ The approval queue records owner decisions; it does not itself perform external 
 - `stop.bat`: prints process shutdown guidance.
 
 ## Important operating boundaries
-The queue runner is a single local worker, not 35 simultaneous independent minds. It needs a configured Ollama model; until then it cannot perform reasoning tasks. Research endpoints call public services and need internet. Phone calling, payment processing, publishing, outbound messages, hosting and account-specific integrations remain unconfigured and approval-gated. The finance ledger is manual bookkeeping, not a bank integration.
+The queue runner is a single local worker, not 35 simultaneous independent minds. It needs a configured Ollama model; until then it cannot perform reasoning tasks. Research endpoints call public services and need internet. Twilio phone calling is implemented behind an owner approval gate and requires credentials plus a funded Twilio account. Payment processing, publishing, outbound messages, hosting and other account-specific integrations remain unconfigured and approval-gated. The finance ledger is manual bookkeeping, not a bank integration.
