@@ -75,13 +75,21 @@ class LuqenCore:
         from .telephony import TwilioVoice
         with self.db.connect() as c:
             row=c.execute("SELECT * FROM approvals WHERE id=?",(approval_id,)).fetchone()
-        if not row: raise KeyError(f"Approval {approval_id} not found")
-        if row["action_type"]!="phone_call" or row["status"]!="approved":
-            raise ValueError("This phone call must have an approved phone_call request.")
-        payload=json.loads(row["payload"])
-        result=TwilioVoice().place_call(payload.get("to",""),payload.get("message",""))
+            if not row: raise KeyError(f"Approval {approval_id} not found")
+            if row["action_type"]!="phone_call" or row["status"]!="approved":
+                raise ValueError("This phone call must have an approved phone_call request.")
+            changed=c.execute("UPDATE approvals SET status='executing' WHERE id=? AND status='approved'",(approval_id,))
+            if changed.rowcount!=1: raise ValueError("Call is already being processed or is no longer approved.")
+            payload=json.loads(row["payload"])
+        try:
+            result=TwilioVoice().place_call(payload.get("to",""),payload.get("message",""))
+        except Exception as exc:
+            with self.db.connect() as c:
+                c.execute("UPDATE approvals SET status='failed',decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='executing'",(approval_id,))
+            self.db.event("phone_call_failed",str(exc),{"approval_id":approval_id})
+            raise
         with self.db.connect() as c:
-            c.execute("UPDATE approvals SET status='executed',decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='approved'",(approval_id,))
+            c.execute("UPDATE approvals SET status='executed',decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='executing'",(approval_id,))
         self.db.event("phone_call_placed",f"Approved phone call placed to {payload.get('to')}",{"approval_id":approval_id,"call_sid":result.get("call_sid")})
         return result
     def decide_approval(self,aid,approve):
