@@ -19,6 +19,8 @@ class OpportunityIn(BaseModel):
 def health(): return {"ok":True,"service":"luqen-core"}
 @app.get("/overview")
 def overview(): return core.overview()
+@app.get("/report/daily")
+def daily_report(): return core.daily_report()
 @app.get("/agents")
 def agents(): return core.workforce()
 @app.get("/tasks")
