@@ -156,3 +156,15 @@ def add_draft(body:DraftIn): return {"draft_id":core.add_content_draft(**body.mo
 def send_internal_message(body:MessageIn):
     try: return {"message_id":core.message(**body.model_dump())}
     except KeyError as e: raise HTTPException(404,str(e))
+
+class PlanIn(BaseModel):
+    objective:str
+@app.get("/opportunities")
+def opportunities():
+    with core.db.connect() as c: return [dict(r) for r in c.execute("SELECT * FROM opportunities ORDER BY score DESC,id DESC")]
+@app.post("/projects/{project_id}/plan")
+def plan_project(project_id:int,body:PlanIn):
+    try: return {"tasks":core.plan_project(project_id,body.objective)}
+    except KeyError as e: raise HTTPException(404,str(e))
+    except ValueError as e: raise HTTPException(422,str(e))
+    except Exception as e: raise HTTPException(503,str(e))
