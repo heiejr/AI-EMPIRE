@@ -40,3 +40,22 @@ Important: registered agents are role definitions, not 35 concurrently running m
 
 ## Safety and limitations
 The approval queue records owner decisions; it does not itself perform external actions. External integrations, phone calls, public publishing, payments, and credentials are intentionally not configured. No revenue, customers, or live AI activity are fabricated. Desktop client, 3D headquarters, richer orchestration and integration adapters are subsequent build increments.
+
+## Additional modules now included
+- Interactive CSS 3D headquarters at `/hq`, designed to work without a 3D CDN.
+- Background queue runtime controls: `POST /runtime/start`, `pause`, `resume`, `stop`, and `GET /runtime`.
+- Persistent agent memory and project/task linking.
+- ZAR finance ledger separating potential, confirmed and received revenue from confirmed and paid expenses.
+- CRM contact records and content draft storage. These are internal records only; no outreach or publishing is performed.
+- Revenue model portfolio and launch-readiness checklist.
+- Free public research adapters for Hacker News and arXiv. Online calls require internet.
+- Optional local voice helpers; install with `pip install -e ".[voice]"` and configure microphone/audio dependencies.
+
+## Launch modes
+- `start.bat`: starts the local API and opens the interactive 3D headquarters at http://127.0.0.1:8765/hq.
+- `desktop.bat`: starts the separate PySide6 control-room desktop.
+- `backup.bat`: creates a timestamped SQLite backup.
+- `stop.bat`: prints process shutdown guidance.
+
+## Important operating boundaries
+The queue runner is a single local worker, not 35 simultaneous independent minds. It needs a configured Ollama model; until then it cannot perform reasoning tasks. Research endpoints call public services and need internet. Phone calling, payment processing, publishing, outbound messages, hosting and account-specific integrations remain unconfigured and approval-gated. The finance ledger is manual bookkeeping, not a bank integration.
