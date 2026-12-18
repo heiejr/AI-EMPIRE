@@ -33,5 +33,32 @@ h1{font-size:20px;letter-spacing:5px;color:var(--cyan);margin:0}small{color:#8da
 let agents=[];async function runtimeAction(action){try{let r=await fetch('/runtime/'+action,{method:'POST'});let j=await r.json();document.getElementById('planstate').textContent='Runtime: '+JSON.stringify(j);refresh()}catch(e){document.getElementById('planstate').textContent='Could not control runtime: '+e}}
 async function planProject(){let objective=document.getElementById('objective').value.trim();if(!objective)return;let s=document.getElementById('planstate');s.textContent='CEO planning…';try{let p=await fetch('/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:objective.slice(0,100),objective,budget_zar:0})}).then(r=>r.json());let response=await fetch('/projects/'+p.project_id+'/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective})});let data=await response.json();if(!response.ok)throw new Error(data.detail||'Planning failed');s.textContent='Project '+p.project_id+' created · '+data.tasks.length+' tasks delegated. Start agents to execute with Ollama.';refresh()}catch(e){s.textContent='Planning unavailable: '+e}}
 async function refresh(){try{let [a,o]=await Promise.all([fetch('/agents').then(r=>r.json()),fetch('/overview').then(r=>r.json())]);agents=a;document.getElementById('metrics').innerHTML='<div class="metric">REGISTERED AGENTS · '+o.agents_registered+'</div><div class="metric">PENDING APPROVALS · '+o.pending_approvals+'</div><div class="metric">OPPORTUNITIES · '+o.opportunities+'</div>';let rt=await fetch('/runtime').then(r=>r.json());document.getElementById('feed').textContent='Backend connected · runtime '+(rt.running?(rt.paused?'PAUSED':'RUNNING'):'STOPPED')+' · completed '+rt.completed_tasks+' · '+new Date().toLocaleTimeString();document.querySelectorAll('.person').forEach(p=>{let count=agents.filter(a=>a.department===p.dataset.dept).length;p.querySelector('label').textContent=p.dataset.dept.toUpperCase()+' · '+count})}catch(e){document.getElementById('feed').textContent='Backend offline. Start LUQÉN desktop/API to load live workforce state.'}}
+
+async function loadApprovals(){
+ const host=document.getElementById('approvals');
+ try{
+  const rows=await fetch('/approvals').then(r=>r.json());
+  host.replaceChildren();
+  if(!rows.length){host.textContent='No approval requests.';return}
+  rows.filter(x=>x.status==='pending'||(x.status==='approved'&&x.action_type==='phone_call')).slice(0,12).forEach(x=>{
+   const card=document.createElement('div');card.className='metric';
+   const title=document.createElement('div');title.textContent='#'+x.id+' · '+x.action_type+' · '+x.status;card.append(title);
+   const desc=document.createElement('div');desc.className='muted';desc.textContent=x.description;card.append(desc);
+   if(x.status==='pending'){
+    for(const [label,approve] of [['APPROVE',true],['REJECT',false]]){
+     const b=document.createElement('button');b.textContent=label;b.style.margin='6px 5px 0 0';
+     b.addEventListener('click',async()=>{b.disabled=true;try{const r=await fetch('/approvals/'+x.id+'/decision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approve})});if(!r.ok)throw new Error(await r.text());await loadApprovals()}catch(e){b.disabled=false;alert('Approval update failed: '+e)}});
+     card.append(b);
+    }
+   }else if(x.status==='approved'&&x.action_type==='phone_call'){
+    const b=document.createElement('button');b.textContent='PLACE APPROVED CALL';b.addEventListener('click',async()=>{if(!confirm('Place this already-approved phone call now? Provider charges may apply.'))return;b.disabled=true;try{const r=await fetch('/voice/calls/'+x.id+'/execute',{method:'POST'});const data=await r.json();if(!r.ok)throw new Error(data.detail||JSON.stringify(data));await loadApprovals();alert('Call submitted: '+(data.call_sid||'provider accepted request'))}catch(e){b.disabled=false;alert('Call failed: '+e)}});
+    card.append(b);
+   }
+   host.append(card);
+  });
+  if(!host.children.length)host.textContent='No pending actions. Previously decided approvals remain in the database.';
+ }catch(e){host.textContent='Approval queue unavailable: '+e}
+}
+
 document.querySelectorAll('.person').forEach(p=>p.addEventListener('click',()=>{let group=agents.filter(a=>a.department===p.dataset.dept);document.getElementById('info').innerHTML='<b>'+p.dataset.dept+'</b><br>'+group.map(a=>a.name+' · '+a.status).join('<br>')||'No registered agents'}));refresh();loadApprovals();setInterval(()=>{refresh();loadApprovals()},5000);
 </script></body></html>
