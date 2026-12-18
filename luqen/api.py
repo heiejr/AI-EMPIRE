@@ -48,3 +48,47 @@ def decide(approval_id:int,body:DecisionIn):
     except ValueError as e: raise HTTPException(409,str(e))
 @app.post("/opportunities")
 def add_opportunity(body:OpportunityIn): return core.add_opportunity(body.model_dump())
+
+from pathlib import Path
+from fastapi.responses import FileResponse
+from .runtime import AgentRuntime
+from .business import portfolio, validate_launch
+from . import research
+runtime=AgentRuntime(core)
+@app.get("/hq")
+def headquarters():
+    return FileResponse(Path(__file__).with_name("hq.html"))
+@app.get("/runtime")
+def runtime_status(): return runtime.status()
+@app.post("/runtime/start")
+def runtime_start(): return {"started":runtime.start(),"status":runtime.status()}
+@app.post("/runtime/pause")
+def runtime_pause(): runtime.pause(); return runtime.status()
+@app.post("/runtime/resume")
+def runtime_resume(): runtime.resume(); return runtime.status()
+@app.post("/runtime/stop")
+def runtime_stop(): runtime.stop(); return runtime.status()
+@app.get("/approvals")
+def approvals():
+    with core.db.connect() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM approvals ORDER BY id DESC LIMIT 100")]
+@app.get("/messages")
+def messages():
+    with core.db.connect() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM messages ORDER BY id DESC LIMIT 100")]
+@app.get("/events")
+def events():
+    with core.db.connect() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM events ORDER BY id DESC LIMIT 100")]
+@app.get("/business/portfolio")
+def business_portfolio(): return portfolio()
+@app.post("/business/validate")
+def business_validate(body:dict): return validate_launch(body)
+@app.get("/research/hackernews")
+def research_hn(q:str,limit:int=10):
+    try: return research.hackernews_search(q,limit)
+    except Exception as e: raise HTTPException(502,str(e))
+@app.get("/research/arxiv")
+def research_papers(q:str,limit:int=10):
+    try: return research.arxiv_search(q,limit)
+    except Exception as e: raise HTTPException(502,str(e))
