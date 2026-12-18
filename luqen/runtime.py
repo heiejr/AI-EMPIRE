@@ -8,6 +8,10 @@ class AgentRuntime:
         self._stop=threading.Event(); self._pause=threading.Event(); self._thread=None
         self.last_error=None; self.completed=0
     def start(self):
+        provider=OllamaProvider(); state=provider.available()
+        if not state["available"]: raise RuntimeError("Ollama is not running. Start Ollama before starting agents.")
+        if not provider.model: raise RuntimeError("Set LUQEN_OLLAMA_MODEL to a model installed in Ollama before starting agents.")
+        if provider.model not in state["models"]: raise RuntimeError(f"Configured model {provider.model} is not installed in Ollama.")
         if self._thread and self._thread.is_alive(): return False
         self._stop.clear()
         self._thread=threading.Thread(target=self._loop,name="luqen-agent-runtime",daemon=True)
