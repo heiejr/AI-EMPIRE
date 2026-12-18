@@ -60,3 +60,26 @@ def test_phone_call_requires_explicit_approval(core):
     aid=core.request_action("phone_call","Call owner-approved contact",{"to":"+27123456789","message":"Test"})
     with core.db.connect() as c:
         assert c.execute("SELECT status FROM approvals WHERE id=?",(aid,)).fetchone()["status"]=="pending"
+
+def test_agents_read_inbox_and_report_to_leadership(core):
+    class Worker:
+        def __init__(self): self.prompt=""
+        def generate(self,prompt,system=None):
+            self.prompt=prompt
+            return "Research completed with two sourced findings."
+    worker=Worker()
+    task=core.create_task("Research a customer problem","market_research","Find public evidence")
+    core.message("ceo","market_research","Prioritize evidence over assumptions.")
+    result=core.run_task(task["id"],worker)
+    assert result["status"]=="completed"
+    assert "Prioritize evidence over assumptions." in worker.prompt
+    reports=[m for m in core.messages() if m["sender"]=="market_research" and m["recipient"]=="ceo"]
+    assert reports and "Research completed" in reports[0]["body"]
+
+def test_task_claim_is_atomic(core):
+    class Worker:
+        def generate(self,prompt,system=None): return "done"
+    task=core.create_task("Single execution","qa")
+    core.run_task(task["id"],Worker())
+    with pytest.raises(ValueError):
+        core.run_task(task["id"],Worker())
