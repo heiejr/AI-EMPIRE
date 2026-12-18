@@ -206,6 +206,22 @@ class LuqenCore:
             return c.execute("INSERT INTO content_drafts(title,channel,body) VALUES(?,?,?)",(title,channel,body)).lastrowid
     def content_drafts(self):
         with self.db.connect() as c: return [dict(r) for r in c.execute("SELECT * FROM content_drafts ORDER BY id DESC")]
+    def daily_report(self):
+        """Return a factual operating report from persisted records; never infer revenue."""
+        with self.db.connect() as c:
+            generated_at=c.execute("SELECT CURRENT_TIMESTAMP").fetchone()[0]
+            task_counts={r["status"]:r["n"] for r in c.execute("SELECT status,COUNT(*) n FROM tasks GROUP BY status")}
+            recent_tasks=[dict(r) for r in c.execute("SELECT id,title,assigned_agent,status,updated_at FROM tasks ORDER BY id DESC LIMIT 12")]
+            failed_tasks=[dict(r) for r in c.execute("SELECT id,title,assigned_agent,result,updated_at FROM tasks WHERE status='failed' ORDER BY id DESC LIMIT 8")]
+            pending=c.execute("SELECT COUNT(*) FROM approvals WHERE status='pending'").fetchone()[0]
+            projects=[dict(r) for r in c.execute("SELECT id,name,status,budget_zar FROM projects ORDER BY id DESC LIMIT 8")]
+            opportunities=[dict(r) for r in c.execute("SELECT id,name,model,score,startup_cost_zar,status FROM opportunities ORDER BY score DESC,id DESC LIMIT 8")]
+            message_count=c.execute("SELECT COUNT(*) FROM messages WHERE created_at >= datetime('now','-1 day')").fetchone()[0]
+        return {"generated_at_utc":generated_at,"currency":"ZAR","tasks_by_status":task_counts,
+                "recent_tasks":recent_tasks,"recent_failures":failed_tasks,"pending_approvals":pending,
+                "projects":projects,"top_opportunities":opportunities,"internal_messages_24h":message_count,
+                "finance":self.finance_summary(),
+                "disclaimer":"Only recorded entries are included. Potential revenue is not cash received; no forecasts are treated as sales."}
     def overview(self):
         with self.db.connect() as c:
             counts={r["status"]:r["n"] for r in c.execute("SELECT status,COUNT(*) n FROM tasks GROUP BY status")}
