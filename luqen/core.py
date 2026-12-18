@@ -105,6 +105,35 @@ class LuqenCore:
     def project_tasks(self,project_id):
         with self.db.connect() as c:
             return [dict(r) for r in c.execute("SELECT t.* FROM tasks t JOIN project_tasks p ON p.task_id=t.id WHERE p.project_id=? ORDER BY t.id",(project_id,))]
+    def finance_entry(self,entry_type,status,amount_zar,description,reference=""):
+        if entry_type not in ("revenue","expense"): raise ValueError("Invalid finance entry type.")
+        allowed=("potential","confirmed","received") if entry_type=="revenue" else ("confirmed","paid")
+        if status not in allowed: raise ValueError("Invalid finance entry status for this type.")
+        amount=float(amount_zar)
+        if amount<0: raise ValueError("Amount cannot be negative.")
+        with self.db.connect() as c:
+            return c.execute("INSERT INTO finance_entries(entry_type,status,amount_zar,description,reference) VALUES(?,?,?,?,?)",(entry_type,status,amount,description,reference)).lastrowid
+    def finance_summary(self):
+        with self.db.connect() as c:
+            rows=[dict(r) for r in c.execute("SELECT entry_type,status,COALESCE(SUM(amount_zar),0) total FROM finance_entries GROUP BY entry_type,status")]
+        totals={"potential_revenue":0.0,"confirmed_revenue":0.0,"received_revenue":0.0,"confirmed_expenses":0.0,"paid_expenses":0.0}
+        for r in rows:
+            if r["entry_type"]=="revenue":
+                key={"potential":"potential_revenue","confirmed":"confirmed_revenue","received":"received_revenue"}[r["status"]]
+            else: key="confirmed_expenses" if r["status"]=="confirmed" else "paid_expenses"
+            totals[key]=r["total"]
+        totals["cash_profit_received"]=totals["received_revenue"]-totals["paid_expenses"]
+        return totals
+    def add_contact(self,name,organization="",email="",source="manual",notes=""):
+        with self.db.connect() as c:
+            return c.execute("INSERT INTO crm_contacts(name,organization,email,source,notes) VALUES(?,?,?,?,?)",(name,organization,email,source,notes)).lastrowid
+    def contacts(self):
+        with self.db.connect() as c: return [dict(r) for r in c.execute("SELECT * FROM crm_contacts ORDER BY id DESC")]
+    def add_content_draft(self,title,channel,body):
+        with self.db.connect() as c:
+            return c.execute("INSERT INTO content_drafts(title,channel,body) VALUES(?,?,?)",(title,channel,body)).lastrowid
+    def content_drafts(self):
+        with self.db.connect() as c: return [dict(r) for r in c.execute("SELECT * FROM content_drafts ORDER BY id DESC")]
     def overview(self):
         with self.db.connect() as c:
             counts={r["status"]:r["n"] for r in c.execute("SELECT status,COUNT(*) n FROM tasks GROUP BY status")}
