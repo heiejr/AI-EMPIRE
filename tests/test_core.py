@@ -43,3 +43,18 @@ def test_crm_and_content_records(core):
     core.add_content_draft("Sample article","blog","Draft only")
     assert len(core.contacts())==1
     assert core.content_drafts()[0]["status"]=="draft"
+
+def test_ceo_delegates_validated_project_plan(core):
+    class Planner:
+        def generate(self,prompt,system=None):
+            return '[{"title":"Research demand","description":"Find evidence","assigned_agent":"market_research","priority":5},{"title":"Review risks","description":"Assess risks","assigned_agent":"business_validation","priority":4}]'
+    project=core.create_project("Test venture","Validate a business")
+    tasks=core.plan_project(project,"Validate a zero-budget business",Planner())
+    assert len(tasks)==2
+    assert len(core.project_tasks(project))==2
+    assert len(core.memories("ceo"))==1
+
+def test_phone_call_requires_explicit_approval(core):
+    aid=core.request_action("phone_call","Call owner-approved contact",{"to":"+27123456789","message":"Test"})
+    with core.db.connect() as c:
+        assert c.execute("SELECT status FROM approvals WHERE id=?",(aid,)).fetchone()["status"]=="pending"
