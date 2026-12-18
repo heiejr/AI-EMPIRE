@@ -20,3 +20,26 @@ def test_unprotected_action_rejected(core):
 def test_opportunity_score_bounded():
     score=opportunity_score({"demand":5,"customer_pain":5,"competition":1,"launch_speed":5,"margin":5,"scalability":5,"difficulty":1,"risk":1,"startup_cost_zar":0})
     assert 0<score<=100
+
+def test_persistent_memory_and_projects(core):
+    core.remember("ceo","Owner requires approval before publishing.")
+    assert "Owner requires approval" in core.memories("ceo")[0]["content"]
+    project=core.create_project("MVP","Build first release",0)
+    task=core.create_task("Implement API","software_developer")
+    core.attach_task(project,task["id"])
+    assert core.project_tasks(project)[0]["id"]==task["id"]
+
+def test_finance_is_not_fabricated(core):
+    assert core.finance_summary()["received_revenue"]==0
+    core.finance_entry("revenue","potential",500,"Forecast only")
+    core.finance_entry("revenue","received",100,"Test payment")
+    core.finance_entry("expense","paid",20,"Test expense")
+    summary=core.finance_summary()
+    assert summary["potential_revenue"]==500
+    assert summary["cash_profit_received"]==80
+
+def test_crm_and_content_records(core):
+    core.add_contact("Example prospect",organization="Example Co")
+    core.add_content_draft("Sample article","blog","Draft only")
+    assert len(core.contacts())==1
+    assert core.content_drafts()[0]["status"]=="draft"
