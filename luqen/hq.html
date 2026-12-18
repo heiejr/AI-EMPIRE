@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUQÉN | Holographic HQ</title>
+<style>
+:root{color-scheme:dark;--cyan:#54eaff;--violet:#a78bfa;--bg:#070b16}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 40%,#14284a,#070b16 65%);color:#e8f4ff;font:14px Segoe UI,Arial;overflow-x:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 26px;border-bottom:1px solid #23405c;background:#08101dcc}
+h1{font-size:20px;letter-spacing:5px;color:var(--cyan);margin:0}small{color:#8da9c8}.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;padding:18px;max-width:1500px;margin:auto}
+.stage{height:650px;position:relative;perspective:1100px;border:1px solid #1d4661;border-radius:18px;background:radial-gradient(ellipse at center,#10284477,transparent 65%);overflow:hidden}
+.grid{position:absolute;left:10%;right:10%;bottom:6%;height:45%;transform:rotateX(66deg);transform-style:preserve-3d;background-image:linear-gradient(#2b8aa533 1px,transparent 1px),linear-gradient(90deg,#2b8aa533 1px,transparent 1px);background-size:42px 42px;border:1px solid #2c90b455;box-shadow:0 0 55px #23bfff22}
+.core{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:180px;height:180px;border:1px solid #57eaffaa;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 35px #24dfff55,inset 0 0 35px #24dfff33;animation:pulse 4s infinite}
+.core:before,.core:after{content:"";position:absolute;border:1px solid #6feaff66;border-radius:50%;inset:16px;transform:rotateX(65deg)}.core:after{inset:-15px;transform:rotateY(65deg)}
+.core b{font-size:22px;letter-spacing:4px;color:var(--cyan);text-shadow:0 0 18px var(--cyan)}
+@keyframes pulse{50%{box-shadow:0 0 60px #24dfff88,inset 0 0 50px #24dfff55}}
+.person{position:absolute;width:112px;text-align:center;cursor:pointer;transform-style:preserve-3d;transition:.2s}.person:hover{transform:translateY(-8px) scale(1.06)}
+.avatar{width:62px;height:92px;margin:auto;position:relative;filter:drop-shadow(0 0 13px #4bdcff88)}
+.head{position:absolute;top:2px;left:18px;width:27px;height:30px;border:1px solid #83f4ff;border-radius:48% 48% 40% 40%;background:linear-gradient(135deg,#b2fbff55,#254b7777);box-shadow:0 0 15px #46e9ff88}
+.body{position:absolute;top:34px;left:7px;width:50px;height:54px;border:1px solid #62dfffa8;border-radius:18px 18px 7px 7px;background:linear-gradient(90deg,#3bd7ff22,#ad8bff44,#3bd7ff22);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.person label{display:block;color:#c6e9ff;font-size:11px;margin-top:4px;text-shadow:0 0 8px #4bdcff}
+.p1{left:12%;top:20%}.p2{left:39%;top:9%}.p3{right:12%;top:20%}.p4{left:13%;top:59%}.p5{left:43%;top:66%}.p6{right:12%;top:59%}
+.panel{background:#0c1526dd;border:1px solid #244764;border-radius:16px;padding:18px;min-height:400px}.panel h2{color:var(--cyan);font-size:16px}.metric{padding:12px;background:#13243a;border-radius:9px;margin:8px 0}.muted{color:#8ca9c6}button{background:#174264;border:1px solid #367c9b;color:white;border-radius:7px;padding:9px 12px;cursor:pointer}button:hover{background:#24658c}.status{color:#72f0c0}.feed{max-height:220px;overflow:auto;font-size:12px;line-height:1.6}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.stage{height:560px}}
+</style></head><body>
+<header><div><h1>LUQÉN / HQ</h1><small>LIVE WORKFORCE VISUALIZATION · LOCAL CONTROL ROOM</small></div><button onclick="refresh()">SYNC LIVE STATE</button></header>
+<div class="layout"><section class="stage"><div class="grid"></div><div class="core"><b>LUQÉN</b></div>
+<div class="person p1" data-dept="Executive"><div class="avatar"><i class="head"></i><i class="body"></i></div><label>EXECUTIVE</label></div>
+<div class="person p2" data-dept="Research"><div class="avatar"><i class="head"></i><i class="body"></i></div><label>RESEARCH LAB</label></div>
+<div class="person p3" data-dept="Product"><div class="avatar"><i class="head"></i><i class="body"></i></div><label>PRODUCT STUDIO</label></div>
+<div class="person p4" data-dept="Revenue"><div class="avatar"><i class="head"></i><i class="body"></i></div><label>REVENUE ENGINES</label></div>
+<div class="person p5" data-dept="Growth"><div class="avatar"><i class="head"></i><i class="body"></i></div><label>GROWTH & SALES</label></div>
+<div class="person p6" data-dept="Operations"><div class="avatar"><i class="head"></i><i class="body"></i></div><label>OPERATIONS</label></div>
+</section><aside class="panel"><h2>COMMAND / AGENT DETAILS</h2><div id="info" class="muted">Select a department hologram to inspect its real registered agents and statuses.</div><hr style="border-color:#244764"><div id="metrics"></div><h2>LIVE ACTIVITY</h2><div id="feed" class="feed muted">Waiting for local backend…</div></aside></div>
+<script>
+let agents=[];async function refresh(){try{let [a,o]=await Promise.all([fetch('/agents').then(r=>r.json()),fetch('/overview').then(r=>r.json())]);agents=a;document.getElementById('metrics').innerHTML='<div class="metric">REGISTERED AGENTS · '+o.agents_registered+'</div><div class="metric">PENDING APPROVALS · '+o.pending_approvals+'</div><div class="metric">OPPORTUNITIES · '+o.opportunities+'</div>';document.getElementById('feed').textContent='Backend connected. Agent states are read from SQLite. '+new Date().toLocaleTimeString();document.querySelectorAll('.person').forEach(p=>{let count=agents.filter(a=>a.department===p.dataset.dept).length;p.querySelector('label').textContent=p.dataset.dept.toUpperCase()+' · '+count})}catch(e){document.getElementById('feed').textContent='Backend offline. Start LUQÉN desktop/API to load live workforce state.'}}
+document.querySelectorAll('.person').forEach(p=>p.addEventListener('click',()=>{let group=agents.filter(a=>a.department===p.dataset.dept);document.getElementById('info').innerHTML='<b>'+p.dataset.dept+'</b><br>'+group.map(a=>a.name+' · '+a.status).join('<br>')||'No registered agents'}));refresh();setInterval(refresh,5000);
+</script></body></html>
