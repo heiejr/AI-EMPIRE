@@ -65,7 +65,11 @@ class LuqenCore:
         except Exception as exc:
             with self.db.connect() as c:
                 c.execute("UPDATE tasks SET status='failed',result=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",(str(exc),tid))
-                c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=? AND current_task_id=?",(row["assigned_agent"],tid))
+                agent=c.execute("SELECT current_task_id FROM agents WHERE id=?",(row["assigned_agent"],)).fetchone()
+                if agent and agent["current_task_id"]==tid:
+                    nxt=c.execute("SELECT id FROM tasks WHERE assigned_agent=? AND status='queued' ORDER BY priority DESC,id LIMIT 1",(row["assigned_agent"],)).fetchone()
+                    if nxt: c.execute("UPDATE agents SET status='queued',current_task_id=? WHERE id=?",(nxt["id"],row["assigned_agent"]))
+                    else: c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=?",(row["assigned_agent"],))
             self.db.event("task_failed",str(exc),{"task_id":tid})
             raise
     def message(self,sender,recipient,body):
