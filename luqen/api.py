@@ -170,3 +170,19 @@ def plan_project(project_id:int,body:PlanIn):
     except KeyError as e: raise HTTPException(404,str(e))
     except ValueError as e: raise HTTPException(422,str(e))
     except Exception as e: raise HTTPException(503,str(e))
+
+class CallRequestIn(BaseModel):
+    to:str
+    message:str
+@app.post("/voice/calls/request")
+def request_call(body:CallRequestIn):
+    if not body.to.startswith("+"): raise HTTPException(422,"Use E.164 phone format.")
+    try: return {"approval_id":core.request_action("phone_call","Request phone call to "+body.to,body.model_dump()),"status":"pending"}
+    except ValueError as e: raise HTTPException(400,str(e))
+@app.post("/voice/calls/{approval_id}/execute")
+def execute_call(approval_id:int):
+    try: return core.execute_approved_call(approval_id)
+    except KeyError as e: raise HTTPException(404,str(e))
+    except ValueError as e: raise HTTPException(409,str(e))
+    except RuntimeError as e: raise HTTPException(503,str(e))
+    except Exception as e: raise HTTPException(502,str(e))
