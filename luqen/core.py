@@ -43,6 +43,19 @@ class LuqenCore:
                 if nxt: c.execute("UPDATE agents SET status='queued',current_task_id=? WHERE id=?",(nxt["id"],r["assigned_agent"]))
                 else: c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=?",(r["assigned_agent"],))
         self.db.event("task_completed",f"Task {tid} completed.")
+    def retry_task(self,tid):
+        """Explicitly requeue a failed task; retries are never automatic."""
+        with self.db.connect() as c:
+            row=c.execute("SELECT assigned_agent,status FROM tasks WHERE id=?",(tid,)).fetchone()
+            if not row: raise KeyError(f"Task {tid} not found")
+            if row["status"]!="failed": raise ValueError("Only failed tasks can be retried.")
+            changed=c.execute("UPDATE tasks SET status='queued',result=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='failed'",(tid,))
+            if changed.rowcount!=1: raise ValueError("Task changed before it could be retried.")
+            agent=c.execute("SELECT status,current_task_id FROM agents WHERE id=?",(row["assigned_agent"],)).fetchone()
+            if agent and agent["status"]=="idle":
+                c.execute("UPDATE agents SET status='queued',current_task_id=? WHERE id=?",(tid,row["assigned_agent"]))
+        self.db.event("task_requeued",f"Task {tid} manually requeued.",{"task_id":tid})
+        return self.get_task(tid)
     def run_task(self,tid,provider=None):
         """Execute one queued task using the configured local model."""
         from .providers import OllamaProvider
