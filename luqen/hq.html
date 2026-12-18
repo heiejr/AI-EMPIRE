@@ -40,7 +40,7 @@ async function dailyReport(){
   const r=await fetch('/report/daily');const d=await r.json();if(!r.ok)throw new Error(d.detail||'Report unavailable');
   host.replaceChildren();
   const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.style.font='12px Segoe UI,Arial';
-  pre.textContent='DAILY OPERATING REPORT · '+d.generated_at_utc+' UTC\\nTasks: '+JSON.stringify(d.tasks_by_status)+'\\nPending approvals: '+d.pending_approvals+'\\nInternal messages (24h): '+d.internal_messages_24h+'\\nFinance (ZAR): '+JSON.stringify(d.finance)+'\\n'+d.disclaimer;
+  pre.textContent='DAILY OPERATING REPORT · '+d.generated_at_utc+' UTC\nTasks: '+JSON.stringify(d.tasks_by_status)+'\nPending approvals: '+d.pending_approvals+'\nInternal messages (24h): '+d.internal_messages_24h+'\nFinance (ZAR): '+JSON.stringify(d.finance)+'\n'+d.disclaimer;
   host.append(pre);
   if(d.recent_failures.length){
    const heading=document.createElement('b');heading.textContent='FAILED TASKS · OWNER-CONTROLLED RETRIES';host.append(heading);
