@@ -173,7 +173,7 @@ def plan_project(project_id:int,body:PlanIn):
 
 class CallRequestIn(BaseModel):
     to:str
-    message:str
+    message:str=Field(min_length=1,max_length=1000)
 @app.post("/voice/calls/request")
 def request_call(body:CallRequestIn):
     if not body.to.startswith("+"): raise HTTPException(422,"Use E.164 phone format.")
