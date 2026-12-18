@@ -87,7 +87,7 @@ class LuqenCore:
             self.finish_task(tid,result)
             self.remember(row["assigned_agent"],f"Completed task {tid}: {result[:1800]}","task_result")
             recipient="coo" if row["assigned_agent"]=="ceo" else "ceo"
-            self.message(row["assigned_agent"],recipient,f"Task #{tid} completed: {row['title']}\\nOutcome summary: {result[:3000]}")
+            self.message(row["assigned_agent"],recipient,f"Task #{tid} completed: {row['title']}\nOutcome summary: {result[:3000]}")
             return {"task_id":tid,"status":"completed","result":result}
         except Exception as exc:
             with self.db.connect() as c:
