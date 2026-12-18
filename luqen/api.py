@@ -61,7 +61,9 @@ def headquarters():
 @app.get("/runtime")
 def runtime_status(): return runtime.status()
 @app.post("/runtime/start")
-def runtime_start(): return {"started":runtime.start(),"status":runtime.status()}
+def runtime_start():
+    try: return {"started":runtime.start(),"status":runtime.status()}
+    except RuntimeError as e: raise HTTPException(503,str(e))
 @app.post("/runtime/pause")
 def runtime_pause(): runtime.pause(); return runtime.status()
 @app.post("/runtime/resume")
