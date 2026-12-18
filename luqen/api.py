@@ -31,6 +31,13 @@ def create_task(body:TaskIn):
 def complete_task(task_id:int,result:str=""):
     try: core.finish_task(task_id,result); return {"ok":True}
     except KeyError as e: raise HTTPException(404,str(e))
+@app.post("/tasks/{task_id}/run")
+def run_task(task_id:int):
+    try: return core.run_task(task_id)
+    except KeyError as e: raise HTTPException(404,str(e))
+    except ValueError as e: raise HTTPException(409,str(e))
+    except RuntimeError as e: raise HTTPException(503,str(e))
+    except Exception as e: raise HTTPException(502,str(e))
 @app.post("/approvals")
 def request_approval(body:ApprovalIn):
     try: return {"approval_id":core.request_action(**body.model_dump())}
