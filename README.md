@@ -10,7 +10,7 @@ An offline-first, local-first multi-agent business operating system.
 - Single-worker background runtime with start, pause, resume and stop controls.
 - Ollama adapter for real local model reasoning; no model activity is faked.
 - Interactive CSS 3D headquarters served at `/hq`, with live department states, project planning, runtime controls and an actionable owner approval queue.
-- Agent inbox context and automatic completion reports to CEO/COO, plus atomic task claiming to prevent duplicate execution.
+- Agent inbox context and automatic completion reports to CEO/COO, plus atomic task claiming to prevent duplicate execution and explicit manual retry for failed work.
 - Factual daily operating report combining task status, failures, approvals, projects, opportunities and recorded ZAR ledger entries.
 - PySide6 desktop control-room application.
 - Business-model portfolio and opportunity scoring.
@@ -57,7 +57,7 @@ Twilio calling is optional and may incur charges. Configure `TWILIO_ACCOUNT_SID`
 ## Useful API routes
 
 - `GET /health`, `/overview`, `/report/daily`, `/agents`, `/tasks`, `/events`, `/messages`
-- `POST /tasks`, `POST /tasks/{id}/run`, `POST /tasks/{id}/complete`
+- `POST /tasks`, `POST /tasks/{id}/run`, `POST /tasks/{id}/complete`, `POST /tasks/{id}/retry` (explicit retry of failed work)
 - `GET /runtime`; `POST /runtime/start`, `pause`, `resume`, `stop`
 - `GET /projects`; `POST /projects`; `POST /projects/{id}/plan`
 - `GET /memory`; `POST /memory`
