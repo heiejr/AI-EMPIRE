@@ -93,3 +93,15 @@ def test_daily_report_uses_only_recorded_financials(core):
     assert report["finance"]["potential_revenue"]==900
     assert report["finance"]["received_revenue"]==0
     assert "not cash received" in report["disclaimer"]
+
+def test_failed_task_requires_explicit_retry(core):
+    task=core.create_task("Retryable task","qa")
+    class Broken:
+        def generate(self,prompt,system=None): raise RuntimeError("temporary model failure")
+    with pytest.raises(RuntimeError):
+        core.run_task(task["id"],Broken())
+    assert core.get_task(task["id"])["status"]=="failed"
+    requeued=core.retry_task(task["id"])
+    assert requeued["status"]=="queued"
+    with pytest.raises(ValueError):
+        core.retry_task(task["id"])
