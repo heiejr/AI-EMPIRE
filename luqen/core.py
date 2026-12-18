@@ -39,6 +39,28 @@ class LuqenCore:
             c.execute("UPDATE tasks SET status='completed',result=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",(result,tid))
             c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=? AND current_task_id=?",(r["assigned_agent"],tid))
         self.db.event("task_completed",f"Task {tid} completed.")
+    def run_task(self,tid,provider=None):
+        """Execute one queued task using the configured local model."""
+        from .providers import OllamaProvider
+        provider=provider or OllamaProvider()
+        with self.db.connect() as c:
+            row=c.execute("SELECT * FROM tasks WHERE id=?",(tid,)).fetchone()
+            if not row: raise KeyError(f"Task {tid} not found")
+            if row["status"] not in ("queued","failed"): raise ValueError("Task is not queued.")
+            c.execute("UPDATE tasks SET status='running',updated_at=CURRENT_TIMESTAMP WHERE id=?",(tid,))
+            c.execute("UPDATE agents SET status='working',current_task_id=? WHERE id=?",(tid,row["assigned_agent"]))
+        spec=get_agent(row["assigned_agent"])
+        prompt=f"Task: {row['title']}\\nDetails: {row['description']}\\nReturn a concise, evidence-aware work result. State assumptions and unknowns; never claim external actions were completed."
+        try:
+            result=provider.generate(prompt,system=f"You are {spec.name}. Mission: {spec.mission} Follow company policy: no spending, publishing, external messaging, account access or commitments without explicit owner approval.")
+            self.finish_task(tid,result)
+            return {"task_id":tid,"status":"completed","result":result}
+        except Exception as exc:
+            with self.db.connect() as c:
+                c.execute("UPDATE tasks SET status='failed',result=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",(str(exc),tid))
+                c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=? AND current_task_id=?",(row["assigned_agent"],tid))
+            self.db.event("task_failed",str(exc),{"task_id":tid})
+            raise
     def message(self,sender,recipient,body):
         get_agent(sender); get_agent(recipient)
         with self.db.connect() as c: return c.execute("INSERT INTO messages(sender,recipient,body) VALUES(?,?,?)",(sender,recipient,body)).lastrowid
