@@ -25,7 +25,7 @@ class LuqenCore:
         get_agent(assigned_agent)
         with self.db.connect() as c:
             cur=c.execute("INSERT INTO tasks(title,description,assigned_agent,priority) VALUES(?,?,?,?)",(title,description,assigned_agent,max(1,min(5,int(priority)))))
-            tid=cur.lastrowid; c.execute("UPDATE agents SET status='working',current_task_id=? WHERE id=?",(tid,assigned_agent))
+            tid=cur.lastrowid; c.execute("UPDATE agents SET status='queued',current_task_id=? WHERE id=? AND status='idle'",(tid,assigned_agent))
         self.db.event("task_created",title,{"task_id":tid,"agent":assigned_agent}); return self.get_task(tid)
     def get_task(self,tid):
         with self.db.connect() as c:
@@ -37,7 +37,11 @@ class LuqenCore:
             r=c.execute("SELECT assigned_agent FROM tasks WHERE id=?",(tid,)).fetchone()
             if not r: raise KeyError(f"Task {tid} not found")
             c.execute("UPDATE tasks SET status='completed',result=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",(result,tid))
-            c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=? AND current_task_id=?",(r["assigned_agent"],tid))
+            agent=c.execute("SELECT current_task_id FROM agents WHERE id=?",(r["assigned_agent"],)).fetchone()
+            if agent and agent["current_task_id"]==tid:
+                nxt=c.execute("SELECT id FROM tasks WHERE assigned_agent=? AND status='queued' ORDER BY priority DESC,id LIMIT 1",(r["assigned_agent"],)).fetchone()
+                if nxt: c.execute("UPDATE agents SET status='queued',current_task_id=? WHERE id=?",(nxt["id"],r["assigned_agent"]))
+                else: c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=?",(r["assigned_agent"],))
         self.db.event("task_completed",f"Task {tid} completed.")
     def run_task(self,tid,provider=None):
         """Execute one queued task using the configured local model."""
