@@ -10,7 +10,7 @@ def opportunity_score(item):
     risk=max(1,min(5,int(item.get("risk",1))))
     cost=max(0.0,float(item.get("startup_cost_zar",0)))
     factor=1.0 if cost==0 else max(.2,1-cost/5000)
-    return round(100*positive*(1.2-competition*.08)*(1.2-difficulty*.08)*(1.2-risk*.08)*factor,1)
+    return round(min(100,100*positive*(1.2-competition*.08)*(1.2-difficulty*.08)*(1.2-risk*.08)*factor),1)
 class LuqenCore:
     def __init__(self,db=None): self.db=db or Database(); self.register_workforce()
     def register_workforce(self):
