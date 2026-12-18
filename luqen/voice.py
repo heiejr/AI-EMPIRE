@@ -1,5 +1,5 @@
 """Optional offline voice I/O: pyttsx3 TTS and Vosk speech recognition."""
-import os
+import os\nfrom .providers import load_env\nload_env()
 def speak(text):
     try: import pyttsx3
     except ImportError as exc: raise RuntimeError("Install pyttsx3 for local text-to-speech.") from exc
