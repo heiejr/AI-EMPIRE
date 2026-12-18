@@ -1,21 +1,29 @@
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
+
 [project]
 name = "luqen"
 version = "0.1.0"
 description = "Offline-first multi-agent business operating system"
 requires-python = ">=3.10"
 dependencies = ["fastapi>=0.110", "uvicorn[standard]>=0.27", "requests>=2.31"]
+
 [project.optional-dependencies]
-desktop = ["PySide6>=6.6"]\nvoice = ["pyttsx3>=2.90", "SpeechRecognition>=3.10", "PyAudio>=0.2.14"]
+desktop = ["PySide6>=6.6"]
+voice = ["pyttsx3>=2.90", "SpeechRecognition>=3.10", "PyAudio>=0.2.14"]
 test = ["pytest>=8"]
+
 [project.scripts]
 luqen = "luqen.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["luqen*"]
+
+[tool.setuptools.package-data]
+luqen = ["*.html"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
-\n[tool.setuptools.package-data]\nluqen = ["*.html"]\n
