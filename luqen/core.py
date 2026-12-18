@@ -79,6 +79,32 @@ class LuqenCore:
             cur=c.execute("""INSERT INTO opportunities(name,model,description,evidence,startup_cost_zar,demand,customer_pain,competition,launch_speed,margin,scalability,difficulty,risk,score)
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",(item["name"],item["model"],item.get("description",""),item.get("evidence",""),float(item.get("startup_cost_zar",0)),int(item.get("demand",1)),int(item.get("customer_pain",1)),int(item.get("competition",1)),int(item.get("launch_speed",1)),int(item.get("margin",1)),int(item.get("scalability",1)),int(item.get("difficulty",1)),int(item.get("risk",1)),score))
             return {"id":cur.lastrowid,"score":score}
+    def remember(self,agent_id,content,memory_type="note",source="agent"):
+        get_agent(agent_id)
+        with self.db.connect() as c:
+            cur=c.execute("INSERT INTO agent_memory(agent_id,memory_type,content,source) VALUES(?,?,?,?)",(agent_id,memory_type,content,source))
+            return cur.lastrowid
+    def memories(self,agent_id=None,limit=100):
+        with self.db.connect() as c:
+            if agent_id:
+                get_agent(agent_id)
+                rows=c.execute("SELECT * FROM agent_memory WHERE agent_id=? ORDER BY id DESC LIMIT ?",(agent_id,max(1,min(500,limit))))
+            else:
+                rows=c.execute("SELECT * FROM agent_memory ORDER BY id DESC LIMIT ?",(max(1,min(500,limit)),))
+            return [dict(r) for r in rows]
+    def create_project(self,name,objective="",budget_zar=0):
+        if float(budget_zar)<0: raise ValueError("Project budget cannot be negative.")
+        with self.db.connect() as c:
+            cur=c.execute("INSERT INTO projects(name,objective,budget_zar) VALUES(?,?,?)",(name,objective,float(budget_zar)))
+            return cur.lastrowid
+    def projects(self):
+        with self.db.connect() as c: return [dict(r) for r in c.execute("SELECT * FROM projects ORDER BY id DESC")]
+    def attach_task(self,project_id,task_id):
+        with self.db.connect() as c:
+            c.execute("INSERT OR IGNORE INTO project_tasks(project_id,task_id) VALUES(?,?)",(project_id,task_id))
+    def project_tasks(self,project_id):
+        with self.db.connect() as c:
+            return [dict(r) for r in c.execute("SELECT t.* FROM tasks t JOIN project_tasks p ON p.task_id=t.id WHERE p.project_id=? ORDER BY t.id",(project_id,))]
     def overview(self):
         with self.db.connect() as c:
             counts={r["status"]:r["n"] for r in c.execute("SELECT status,COUNT(*) n FROM tasks GROUP BY status")}
