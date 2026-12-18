@@ -65,7 +65,7 @@ Twilio calling is optional and may incur charges. Configure `TWILIO_ACCOUNT_SID`
 - `GET /crm/contacts`; `POST /crm/contacts`
 - `GET /content/drafts`; `POST /content/drafts`
 - `GET /research/hackernews?q=...`; `GET /research/arxiv?q=...`
-- `POST /voice/calls/request`; `POST /voice/calls/{approval_id}/execute`
+- `POST /voice/speak`; `POST /voice/listen`\n- `POST /voice/calls/request`; `POST /voice/calls/{approval_id}/execute`
 - `GET /hq`
 
 API documentation is at http://127.0.0.1:8765/docs while the local server is running.
