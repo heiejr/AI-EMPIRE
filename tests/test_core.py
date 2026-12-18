@@ -9,8 +9,10 @@ def test_registers_35_agents(core):
 def test_task_lifecycle(core):
     task=core.create_task("Research R0 opportunities","opportunity_hunter")
     assert task["status"]=="queued"
+    assert next(a for a in core.workforce() if a["id"]=="opportunity_hunter")["status"]=="queued"
     core.finish_task(task["id"],"Three ideas found")
     assert core.get_task(task["id"])["status"]=="completed"
+    assert next(a for a in core.workforce() if a["id"]=="opportunity_hunter")["status"]=="idle"
 def test_protected_action_requires_approval(core):
     aid=core.request_action("publish","Publish landing page",{"url":"https://example.com"})
     with core.db.connect() as c: row=c.execute("SELECT status FROM approvals WHERE id=?",(aid,)).fetchone()
