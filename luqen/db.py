@@ -2,7 +2,7 @@
 import os, sqlite3
 from pathlib import Path
 from contextlib import contextmanager
-DEFAULT_DB = Path(os.getenv("LUQEN_DATA_DIR", Path.home() / ".luqen")) / "luqen.db"
+DEFAULT_DB = Path(os.getenv("LUQEN_DATA_DIR") or (Path.home() / ".luqen")) / "luqen.db"
 SCHEMA = """
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS agents (id TEXT PRIMARY KEY,name TEXT NOT NULL,department TEXT NOT NULL,mission TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'idle',current_task_id INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
