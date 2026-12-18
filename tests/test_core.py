@@ -73,7 +73,8 @@ def test_agents_read_inbox_and_report_to_leadership(core):
     result=core.run_task(task["id"],worker)
     assert result["status"]=="completed"
     assert "Prioritize evidence over assumptions." in worker.prompt
-    reports=[m for m in core.messages() if m["sender"]=="market_research" and m["recipient"]=="ceo"]
+    with core.db.connect() as c:
+        reports=[dict(m) for m in c.execute("SELECT * FROM messages WHERE sender='market_research' AND recipient='ceo' ORDER BY id DESC")]
     assert reports and "Research completed" in reports[0]["body"]
 
 def test_task_claim_is_atomic(core):
