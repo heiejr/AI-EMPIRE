@@ -186,3 +186,21 @@ def execute_call(approval_id:int):
     except ValueError as e: raise HTTPException(409,str(e))
     except RuntimeError as e: raise HTTPException(503,str(e))
     except Exception as e: raise HTTPException(502,str(e))
+
+class VoiceTextIn(BaseModel):
+    text:str
+class VoiceListenIn(BaseModel):
+    seconds:int=Field(default=8,ge=1,le=30)
+@app.post("/voice/speak")
+def voice_speak(body:VoiceTextIn):
+    try:
+        from .voice import speak
+        speak(body.text)
+        return {"ok":True}
+    except Exception as e: raise HTTPException(503,str(e))
+@app.post("/voice/listen")
+def voice_listen(body:VoiceListenIn):
+    try:
+        from .voice import listen
+        return {"text":listen(body.seconds)}
+    except Exception as e: raise HTTPException(503,str(e))
