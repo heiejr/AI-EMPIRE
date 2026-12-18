@@ -2,7 +2,7 @@
 import json
 from .agents import AGENTS,get_agent
 from .db import Database
-PROTECTED_ACTIONS={"spend_money","subscribe","publish","send_external_message","make_commitment","financial_transaction","public_deploy","destructive_operation","access_account"}
+PROTECTED_ACTIONS={"spend_money","subscribe","publish","send_external_message","make_commitment","financial_transaction","public_deploy","destructive_operation","access_account","phone_call"}
 def opportunity_score(item):
     positive=sum(max(1,min(5,int(item.get(k,1)))) for k in ["demand","customer_pain","launch_speed","margin","scalability"])/25
     competition=max(1,min(5,int(item.get("competition",1))))
@@ -71,6 +71,19 @@ class LuqenCore:
         if action_type not in PROTECTED_ACTIONS: raise ValueError("Only protected external actions belong in the approval queue.")
         with self.db.connect() as c: aid=c.execute("INSERT INTO approvals(action_type,description,payload) VALUES(?,?,?)",(action_type,description,json.dumps(payload or {}))).lastrowid
         self.db.event("approval_requested",description,{"approval_id":aid}); return aid
+    def execute_approved_call(self,approval_id):
+        from .telephony import TwilioVoice
+        with self.db.connect() as c:
+            row=c.execute("SELECT * FROM approvals WHERE id=?",(approval_id,)).fetchone()
+        if not row: raise KeyError(f"Approval {approval_id} not found")
+        if row["action_type"]!="phone_call" or row["status"]!="approved":
+            raise ValueError("This phone call must have an approved phone_call request.")
+        payload=json.loads(row["payload"])
+        result=TwilioVoice().place_call(payload.get("to",""),payload.get("message",""))
+        with self.db.connect() as c:
+            c.execute("UPDATE approvals SET status='executed',decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='approved'",(approval_id,))
+        self.db.event("phone_call_placed",f"Approved phone call placed to {payload.get('to')}",{"approval_id":approval_id,"call_sid":result.get("call_sid")})
+        return result
     def decide_approval(self,aid,approve):
         with self.db.connect() as c:
             cur=c.execute("UPDATE approvals SET status=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",("approved" if approve else "rejected",aid))
