@@ -84,3 +84,12 @@ def test_task_claim_is_atomic(core):
     core.run_task(task["id"],Worker())
     with pytest.raises(ValueError):
         core.run_task(task["id"],Worker())
+
+def test_daily_report_uses_only_recorded_financials(core):
+    core.create_task("Investigate demand","market_research")
+    core.finance_entry("revenue","potential",900,"Unverified forecast")
+    report=core.daily_report()
+    assert report["tasks_by_status"]["queued"]==1
+    assert report["finance"]["potential_revenue"]==900
+    assert report["finance"]["received_revenue"]==0
+    assert "not cash received" in report["disclaimer"]
