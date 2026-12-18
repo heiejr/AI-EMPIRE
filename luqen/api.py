@@ -92,3 +92,67 @@ def research_hn(q:str,limit:int=10):
 def research_papers(q:str,limit:int=10):
     try: return research.arxiv_search(q,limit)
     except Exception as e: raise HTTPException(502,str(e))
+
+class ProjectIn(BaseModel):
+    name:str
+    objective:str=""
+    budget_zar:float=Field(default=0,ge=0)
+class MemoryIn(BaseModel):
+    agent_id:str
+    content:str
+    memory_type:str="note"
+    source:str="agent"
+class FinanceIn(BaseModel):
+    entry_type:str
+    status:str
+    amount_zar:float=Field(ge=0)
+    description:str
+    reference:str=""
+class ContactIn(BaseModel):
+    name:str
+    organization:str=""
+    email:str=""
+    source:str="manual"
+    notes:str=""
+class DraftIn(BaseModel):
+    title:str
+    channel:str
+    body:str
+class MessageIn(BaseModel):
+    sender:str
+    recipient:str
+    body:str
+@app.get("/projects")
+def projects(): return core.projects()
+@app.post("/projects")
+def create_project(body:ProjectIn): return {"project_id":core.create_project(**body.model_dump())}
+@app.post("/projects/{project_id}/tasks/{task_id}")
+def attach_project_task(project_id:int,task_id:int):
+    try: core.attach_task(project_id,task_id); return {"ok":True}
+    except Exception as e: raise HTTPException(404,str(e))
+@app.get("/projects/{project_id}/tasks")
+def project_tasks(project_id:int): return core.project_tasks(project_id)
+@app.get("/memory")
+def memories(agent_id:str|None=None,limit:int=100): return core.memories(agent_id,limit)
+@app.post("/memory")
+def remember(body:MemoryIn):
+    try: return {"memory_id":core.remember(**body.model_dump())}
+    except KeyError as e: raise HTTPException(404,str(e))
+@app.get("/finance")
+def finance(): return core.finance_summary()
+@app.post("/finance")
+def finance_entry(body:FinanceIn):
+    try: return {"entry_id":core.finance_entry(**body.model_dump())}
+    except ValueError as e: raise HTTPException(400,str(e))
+@app.get("/crm/contacts")
+def contacts(): return core.contacts()
+@app.post("/crm/contacts")
+def add_contact(body:ContactIn): return {"contact_id":core.add_contact(**body.model_dump())}
+@app.get("/content/drafts")
+def drafts(): return core.content_drafts()
+@app.post("/content/drafts")
+def add_draft(body:DraftIn): return {"draft_id":core.add_content_draft(**body.model_dump())}
+@app.post("/messages")
+def send_internal_message(body:MessageIn):
+    try: return {"message_id":core.message(**body.model_dump())}
+    except KeyError as e: raise HTTPException(404,str(e))
