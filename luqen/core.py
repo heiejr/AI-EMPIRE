@@ -1,0 +1,65 @@
+"""Core application services and safety boundaries."""
+import json
+from .agents import AGENTS,get_agent
+from .db import Database
+PROTECTED_ACTIONS={"spend_money","subscribe","publish","send_external_message","make_commitment","financial_transaction","public_deploy","destructive_operation","access_account"}
+def opportunity_score(item):
+    positive=sum(max(1,min(5,int(item.get(k,1)))) for k in ["demand","customer_pain","launch_speed","margin","scalability"])/25
+    competition=max(1,min(5,int(item.get("competition",1))))
+    difficulty=max(1,min(5,int(item.get("difficulty",1))))
+    risk=max(1,min(5,int(item.get("risk",1))))
+    cost=max(0.0,float(item.get("startup_cost_zar",0)))
+    factor=1.0 if cost==0 else max(.2,1-cost/5000)
+    return round(100*positive*(1.2-competition*.08)*(1.2-difficulty*.08)*(1.2-risk*.08)*factor,1)
+class LuqenCore:
+    def __init__(self,db=None): self.db=db or Database(); self.register_workforce()
+    def register_workforce(self):
+        with self.db.connect() as c:
+            for a in AGENTS:
+                c.execute("""INSERT INTO agents(id,name,department,mission) VALUES(?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET name=excluded.name,department=excluded.department,mission=excluded.mission""",(a.key,a.name,a.department,a.mission))
+        self.db.event("system",f"Registered {len(AGENTS)} agent profiles.")
+    def workforce(self):
+        with self.db.connect() as c: return [dict(r) for r in c.execute("SELECT * FROM agents ORDER BY department,name")]
+    def create_task(self,title,assigned_agent,description="",priority=3):
+        get_agent(assigned_agent)
+        with self.db.connect() as c:
+            cur=c.execute("INSERT INTO tasks(title,description,assigned_agent,priority) VALUES(?,?,?,?)",(title,description,assigned_agent,max(1,min(5,int(priority)))))
+            tid=cur.lastrowid; c.execute("UPDATE agents SET status='working',current_task_id=? WHERE id=?",(tid,assigned_agent))
+        self.db.event("task_created",title,{"task_id":tid,"agent":assigned_agent}); return self.get_task(tid)
+    def get_task(self,tid):
+        with self.db.connect() as c:
+            r=c.execute("SELECT * FROM tasks WHERE id=?",(tid,)).fetchone(); return dict(r) if r else None
+    def tasks(self):
+        with self.db.connect() as c: return [dict(r) for r in c.execute("SELECT * FROM tasks ORDER BY priority DESC,id DESC")]
+    def finish_task(self,tid,result):
+        with self.db.connect() as c:
+            r=c.execute("SELECT assigned_agent FROM tasks WHERE id=?",(tid,)).fetchone()
+            if not r: raise KeyError(f"Task {tid} not found")
+            c.execute("UPDATE tasks SET status='completed',result=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",(result,tid))
+            c.execute("UPDATE agents SET status='idle',current_task_id=NULL WHERE id=? AND current_task_id=?",(r["assigned_agent"],tid))
+        self.db.event("task_completed",f"Task {tid} completed.")
+    def message(self,sender,recipient,body):
+        get_agent(sender); get_agent(recipient)
+        with self.db.connect() as c: return c.execute("INSERT INTO messages(sender,recipient,body) VALUES(?,?,?)",(sender,recipient,body)).lastrowid
+    def request_action(self,action_type,description,payload=None):
+        if action_type not in PROTECTED_ACTIONS: raise ValueError("Only protected external actions belong in the approval queue.")
+        with self.db.connect() as c: aid=c.execute("INSERT INTO approvals(action_type,description,payload) VALUES(?,?,?)",(action_type,description,json.dumps(payload or {}))).lastrowid
+        self.db.event("approval_requested",description,{"approval_id":aid}); return aid
+    def decide_approval(self,aid,approve):
+        with self.db.connect() as c:
+            cur=c.execute("UPDATE approvals SET status=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",("approved" if approve else "rejected",aid))
+            if cur.rowcount!=1: raise ValueError("Approval not found or already decided.")
+        self.db.event("approval_decided",f"Approval {aid}: {'approved' if approve else 'rejected'}")
+    def add_opportunity(self,item):
+        score=opportunity_score(item)
+        with self.db.connect() as c:
+            cur=c.execute("""INSERT INTO opportunities(name,model,description,evidence,startup_cost_zar,demand,customer_pain,competition,launch_speed,margin,scalability,difficulty,risk,score)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",(item["name"],item["model"],item.get("description",""),item.get("evidence",""),float(item.get("startup_cost_zar",0)),int(item.get("demand",1)),int(item.get("customer_pain",1)),int(item.get("competition",1)),int(item.get("launch_speed",1)),int(item.get("margin",1)),int(item.get("scalability",1)),int(item.get("difficulty",1)),int(item.get("risk",1)),score))
+            return {"id":cur.lastrowid,"score":score}
+    def overview(self):
+        with self.db.connect() as c:
+            counts={r["status"]:r["n"] for r in c.execute("SELECT status,COUNT(*) n FROM tasks GROUP BY status")}
+            approvals=c.execute("SELECT COUNT(*) FROM approvals WHERE status='pending'").fetchone()[0]
+            opps=c.execute("SELECT COUNT(*) FROM opportunities").fetchone()[0]
+        return {"company":"LUQÉN","currency":"ZAR","agents_registered":len(AGENTS),"tasks_by_status":counts,"pending_approvals":approvals,"opportunities":opps}
